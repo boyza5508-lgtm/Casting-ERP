@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casting Machine ERP - Real QR Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --primary: #2b2e34;
+            --secondary: #515863;
+            --danger: #c53030;
+            --bg: #f8fafc;
+            --shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #1a1c1e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .mobile-screen {
+            width: 385px;
+            background: var(--bg);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            overflow: hidden;
+            border: 6px solid #2d3139;
+            display: flex;
+            flex-direction: column;
+            height: 840px;
+        }
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 18px 15px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 2px solid var(--secondary);
+            flex-shrink: 0;
+        }
+        .header .btn-back {
+            position: absolute;
+            left: 12px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .content {
+            padding: 15px;
+            overflow-y: auto;
+            flex-grow: 1;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Scanner */
+        .scan-btn-box {
+            background: #fff;
+            border: 2px dashed var(--secondary);
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+        .scan-btn-box:active { transform: scale(0.98); }
+        .scan-icon { font-size: 44px; margin-bottom: 10px; display: block; }
+        .scan-title { font-weight: bold; color: var(--primary); font-size: 15px; }
+
+        #qr-reader-container {
+            display: none;
+            background: #1a1c1e;
+            padding: 10px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+        }
+        #qr-reader {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .camera-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-cam {
+            flex: 1;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Queue */
+        .queue-container {
+            background: #fff;
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+        }
+        .queue-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #d9534f;
+            margin-bottom: 10px;
+        }
+        .queue-item {
+            background: #fff5f5;
+            color: #c9302c;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid #ffccd0;
+            font-weight: 600;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        /* Signature */
+        .sig-box-wrapper {
+            border: 2px dashed #cbd5e1;
+            background: #fff;
+            position: relative;
+            margin-bottom: 6px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .sig-placeholder {
+            position: absolute;
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            top: 6px;
+            left: 8px;
+            pointer-events: none;
+        }
+        canvas#sig-canvas { width: 100%; height: 130px; display: block; }
+        .sig-clear-btn {
+            background: white;
+            color: var(--danger);
+            border: 1px solid #cbd5e1;
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .btn-submit-erp {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        /* Main Menu */
+        .menu-machine-badge {
+            background: var(--primary);
+            color: #fff;
+            padding: 15px;
+            border-radius: 14px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--secondary);
+        }
+        .menu-btn {
+            width: 100%;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #333;
+            padding: 18px 15px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: var(--shadow);
+        }
+        .menu-btn:active { background: #f1f5f9; }
+        .menu-btn small { display: block; font-weight: normal; font-size: 11px; color: #666; margin-top: 2px; }
+
+        /* Form */
+        .info-section {
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+        }
+        .info-section .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 8px;
+        }
+        .info-group { margin-bottom: 12px; }
+        .info-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #4a5568;
+            display: block;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .info-group input {
+            width: 100%;
+            padding: 10px 12px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f8fafc;
+            color: #334155;
+        }
+        .info-group input[readonly] { background: #f1f5f9; color: #64748b; }
+        .info-row-grid { display: flex; gap: 10px; }
+        .info-row-grid .info-group { flex: 1; }
+        .job-type-container { display: flex; gap: 8px; margin-top: 6px; }
+        .job-type-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Checklist */
+        .category-header {
+            background: var(--primary);
+            color: white;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 8px;
+            margin: 20px 0 0 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        .category-header::after { content: '▲'; font-size: 10px; }
+        .category-header.collapsed::after { content: '▼'; }
+        .category-content { display: block; margin-top: 12px; }
+        .item-block {
+            background: white;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: var(--shadow);
+        }
+        .item-name { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: block; color: #1e293b; }
+        .sub-options-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: #f1f5f9;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .sub-option-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .icon-row { display: flex; justify-content: space-between; gap: 4px; }
+        .icon-cell {
+            height: 44px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            font-size: 18px;
+            transition: all 0.15s;
+        }
+        .icon-cell.active { border: 2px solid #000 !important; transform: scale(1.05); }
+        .normal.active { background: #86efac !important; }
+        .neutral.active { background: #93c5fd !important; }
+        .warning.active { background: #fef08a !important; }
+        .danger-cell.active { background: #fca5a5 !important; }
+        .repaired.active { background: #e9d5ff !important; }
+
+        /* Form Footer */
+        textarea {
+            width: 100%;
+            height: 90px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+            background: #f8fafc;
+        }
+        .form-footer {
+            background: white;
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+        }
+        .btn-hold {
+            width: 100%;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        /* PDF Preview */
+        .pdf-paper {
+            width: 100%;
+            height: 100%;
+            background: #e4e4e7;
+            position: relative;
+            box-sizing: border-box;
+            font-family: monospace;
+        }
+        .pdf-header-block {
+            background: white;
+            padding: 12px;
+            font-size: 9px;
+            border-bottom: 2px dashed #f44336;
+            line-height: 1.4;
+        }
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9px;
+            background: white;
+        }
+        .pdf-table th, .pdf-table td {
+            border: 1px solid #a1a1aa;
+            padding: 4px 5px;
+            text-align: left;
+        }
+        .pdf-table th { background: #f4f4f5; text-align: center; }
+        .pdf-text-center { text-align: center !important; font-weight: bold; color: red; font-size: 11px; }
+        .pdf-footer-block {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(255,255,255,0.98);
+            padding: 10px;
+            border-top: 2px dashed #f44336;
+            font-size: 10px;
+        }
+        .pdf-sig-line { border-bottom: 1px solid #333; width: 130px; text-align: center; height: 35px; }
+        .pdf-sig-img { max-height: 35px; max-width: 120px; display: none; }
+        .btn-delete-draft {
+            width: 100%;
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="mobile-screen">
+
+    <!-- SCREEN 1: DASHBOARD -->
+    <div id="scr-dashboard" class="content" style="display: flex; flex-direction: column;">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <h3 style="margin: 10px 0 0 0; color: var(--primary); font-weight: 800;">Casting ERP Service System</h3>
+            <span style="font-size: 11px; color: #64748b;">Real Camera QR Scanner</span>
+        </div>
+
+        <div class="scan-btn-box" onclick="CameraQrScanner.startScanner()">
+            <span class="scan-icon">📷</span>
+            <span class="scan-title">[ TAP TO OPEN CAMERA & SCAN QR ]</span>
+            <span style="display:block; font-size:10px; color:#64748b; margin-top:6px;">กดเพื่อเปิดกล้องสแกน QR Code เครื่อง Casting</span>
+        </div>
+
+        <div id="qr-reader-container">
+            <div id="qr-reader"></div>
+            <div class="camera-controls">
+                <button class="btn-cam" style="background:#c53030; color:white;" onclick="CameraQrScanner.stopScanner()">❌ ปิดกล้อง</button>
+                <button class="btn-cam" style="background:#515863; color:white;" onclick="CameraQrScanner.switchCamera()">🔄 สลับกล้อง</button>
+            </div>
+        </div>
+
+        <div class="queue-container">
+            <div class="queue-title">📋 Saved Queue (Tap to Preview Report)</div>
+            <div id="queueList"><span style="font-size:12px; color:#94a3b8;">No machines in queue...</span></div>
+        </div>
+
+        <div style="flex-grow: 1;"></div>
+
+        <div class="sig-box-wrapper">
+            <span class="sig-placeholder">✍️ Customer Digital Signature (Applies to all)</span>
+            <canvas id="sig-canvas"></canvas>
+        </div>
+        <div style="text-align: right;">
+            <button class="sig-clear-btn" onclick="SignaturePad.clear()">🔄 Clear Pad</button>
+        </div>
+        <button class="btn-submit-erp" onclick="WorkflowController.submitBulkToERP()">Submit All to ERP</button>
+    </div>
+
+    <!-- SCREEN 2: MAIN MENU -->
+    <div id="scr-main-menu" class="content" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin:0; color:#1e293b; font-weight: 800;">Equipment Main Menu</h4>
+            <span onclick="WorkflowController.cancelAndGoHome()" style="color:var(--danger); font-size:12px; cursor:pointer; font-weight:bold; background:#fee2e2; padding:4px 8px; border-radius:6px;">[X] Cancel</span>
+        </div>
+        <div class="menu-machine-badge">
+            📡 <b>ERP MAPPED DATA (CASTING):</b><br>
+            S/N: <span id="lbl-menu-sn" style="color:#fde047; font-weight:bold;">--</span><br>
+            Machine: <span id="lbl-menu-type">--</span><br>
+            Customer: <span id="lbl-menu-cust">--</span>
+        </div>
+        <button class="menu-btn" onclick="WorkflowController.openServiceReportForm()">
+            <span style="font-size:24px;">📝</span>
+            <div>1. Service Report<small>Fill Casting Machine checklist</small></div>
+        </button>
+        <button class="menu-btn" onclick="alert('Language changed! (EN/TH)')">
+            <span style="font-size:24px;">🌐</span>
+            <div>2. Settings<small>Toggle application preferences</small></div>
+        </button>
+        <button class="menu-btn" onclick="alert('Fetching past audit history from ERP...')">
+            <span style="font-size:24px;">ℹ️</span>
+            <div>3. Machine Info & History<small>View past technical audit logs</small></div>
+        </button>
+    </div>
+
+    <!-- SCREEN 3: FORM -->
+    <div id="scr-report-form" style="display: none; flex-direction: column; height: 100%;">
+        <div class="header" style="position: relative;">
+            <button class="btn-back" onclick="WorkflowController.backToMainMenu()">⬅️ Back</button>
+            Service Report Form
+        </div>
+        <div class="content">
+            <div class="info-section">
+                <span class="section-title">🛠️ Job Type & System Data</span>
+                <div class="info-group">
+                    <label>Job Type:</label>
+                    <div class="job-type-container">
+                        <label class="job-type-label"><input type="radio" name="jobType" value="PM" checked> PM</label>
+                        <label class="job-type-label"><input type="radio" name="jobType" value="Repair"> Repair</label>
+                        <label class="job-type-label"><input type="radio" name="jobType" value="Installation"> Inst.</label>
+                    </div>
+                </div>
+                <div class="info-group" style="margin-top:12px;">
+                    <label>Customer Name:</label>
+                    <input type="text" id="custInput" readonly>
+                </div>
+                <div class="info-row-grid">
+                    <div class="info-group">
+                        <label>Service Date:</label>
+                        <input type="date" id="dateInput">
+                    </div>
+                    <div class="info-group">
+                        <label>Machine Type:</label>
+                        <input type="text" id="machineInput" readonly>
+                    </div>
+                </div>
+                <div class="info-row-grid">
+                    <div class="info-group">
+                        <label>Time In:</label>
+                        <input type="time" id="timeInInput" value="09:00">
+                    </div>
+                    <div class="info-group">
+                        <label>Time Out:</label>
+                        <input type="time" id="timeOutInput" value="11:30">
+                    </div>
+                </div>
+                <div class="info-group">
+                    <label>Serial Number:</label>
+                    <input type="text" id="snInput" readonly style="font-weight:bold; color:var(--danger);">
+                </div>
+                <div class="info-group">
+                    <label>Technician Name:</label>
+                    <input type="text" id="techNameInput" placeholder="Your full name">
+                </div>
+            </div>
+
+            <div class="info-section">
+                <span class="section-title">⚡ Technical Parameters</span>
+                <div class="info-group">
+                    <label>Pressure Regulator Sealing Rod (2 Bars):</label>
+                    <input type="number" id="paramSealingInput" step="0.1" placeholder="Bar">
+                </div>
+                <div class="info-group">
+                    <label>Pressure Regulator Protective Gas (1.5-4 Bars):</label>
+                    <input type="number" id="paramGasInput" step="0.1" placeholder="Bar">
+                </div>
+                <div class="info-group">
+                    <label>Compressed Air / Nitrogen (6-8 Bars):</label>
+                    <input type="number" id="paramAirInput" step="0.1" placeholder="Bar">
+                </div>
+                <div class="info-group">
+                    <label>Temperature of Cooling System (°C):</label>
+                    <input type="number" id="paramTempInput" step="0.1" placeholder="°C">
+                </div>
+                <div class="info-group">
+                    <label>Water flow (Litre/min.):</label>
+                    <input type="number" id="paramFlowInput" step="0.1" placeholder="L/min">
+                </div>
+                <div class="info-group">
+                    <label>0-(-1) Bar in second:</label>
+                    <input type="number" id="paramSecondsInput" step="0.1" placeholder="Seconds">
+                </div>
+            </div>
+
+            <div id="items-list"></div>
+        </div>
+        <div class="form-footer">
+            <textarea id="finalComment" placeholder="Problem reported / Technician remarks..."></textarea>
+            <button class="btn-hold" onclick="WorkflowController.saveCurrentAndRedirectHome()">📥 Hold Data & Save to Queue</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: PDF PREVIEW -->
+    <div id="scr-pdf-preview" style="display: none; flex-direction: column; height: 100%; background: #fff;">
+        <div class="header" style="position: relative; justify-content: space-between; padding: 16px 15px;">
+            <span style="font-size: 13px; font-weight: bold;">📄 PDF OVERLAY PREVIEW</span>
+            <span onclick="WorkflowController.closePdfPreview()" style="cursor:pointer; font-size:13px; font-weight:bold; color:#f43f5e; background:#fff1f2; padding:4px 8px; border-radius:6px;">[X] Close</span>
+        </div>
+        <div class="content" style="padding:0; flex-grow:1;">
+            <div class="pdf-paper">
+                <div class="pdf-header-block">
+                    <div style="font-size:9px; color:#ef4444; font-weight:bold; text-align:center; margin-bottom:6px;">[ Data Overlaying on Original PDF Form ]</div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <div><b>Job Type:</b> <span id="pdfJobType" style="color:blue; font-weight:bold;">--</span></div>
+                        <div><b>Date:</b> <span id="pdfDate" style="color:blue;">--</span></div>
+                    </div>
+                    <div><b>Customer:</b> <span id="pdfCustomer" style="color:blue;">--</span></div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <div><b>Machine:</b> <span id="pdfMachine" style="color:blue;">--</span></div>
+                        <div><b>Time:</b> <span id="pdfTime" style="color:blue;">--</span></div>
+                    </div>
+                    <div style="background:#f8fafc; padding:6px; margin-top:4px; font-size:8px; border:1px solid #cbd5e1; line-height:1.3;">
+                        <b>Sealing Rod:</b> <span id="pdfSealing" style="color:blue;">--</span> Bar |
+                        <b>Protective Gas:</b> <span id="pdfGas" style="color:blue;">--</span> Bar<br>
+                        <b>Comp. Air:</b> <span id="pdfAir" style="color:blue;">--</span> Bar |
+                        <b>Cooling Temp:</b> <span id="pdfTemp" style="color:blue;">--</span> °C<br>
+                        <b>Water flow:</b> <span id="pdfFlow" style="color:blue;">--</span> L/min |
+                        <b>0-(-1) Bar:</b> <span id="pdfSeconds" style="color:blue;">--</span> Sec
+                    </div>
+                    <div style="margin-top:4px; font-size:10px; background:#fef2f2; padding:4px; display:flex; justify-content:space-between; border:1px solid #fee2e2;">
+                        <div><b>SERIAL NO:</b> <span id="pdfSn" style="color:red; font-weight:bold;">--</span></div>
+                        <div><b>Tech:</b> <span id="pdfTech" style="color:purple; font-weight:bold;">--</span></div>
+                    </div>
+                </div>
+                <div style="padding:6px; height:200px; overflow-y:auto;">
+                    <table class="pdf-table">
+                        <thead>
+                            <tr>
+                                <th style="width:52%;">Casting Machine Tasks</th>
+                                <th style="width:12%;">Good</th>
+                                <th style="width:12%;">Accept</th>
+                                <th style="width:12%;">Change</th>
+                                <th style="width:12%;">Repair</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pdfChecklistBody"></tbody>
+                    </table>
+                </div>
+                <div class="pdf-footer-block" style="height:130px;">
+                    <b style="color:#ef4444;">[ Problem Reported / Comment ]</b>
+                    <div id="pdfComment" style="margin-top:3px; max-height:35px; overflow-y:auto; white-space:pre-wrap; color:#333; font-size:9px;">--</div>
+                    <div style="margin-top:5px; display:flex; justify-content:flex-end; align-items:center; gap:10px;">
+                        <span>Customer Signature:</span>
+                        <div class="pdf-sig-line">
+                            <img id="pdfSignatureImg" class="pdf-sig-img" src="" alt="Signature">
+                        </div>
+                    </div>
+                    <button class="btn-delete-draft" onclick="WorkflowController.deleteCurrentDraft()">🗑️ Delete This Draft Report</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ─── QR Database (3 เครื่อง 3 ลูกค้า) ───────────────────
+const AppState = {
+    erpDatabase: [
+        {
+            sn: "CAST-VACC-8801",
+            machine: "Vacuum Casting Machine V5",
+            customer: "Gems Pavilion Manufacturing"
+        },
+        {
+            sn: "CAST-IND-3302",
+            machine: "Induction Casting Unit X2",
+            customer: "Beauty Gems Factory Co., Ltd."
+        },
+        {
+            sn: "CAST-PRES-5503",
+            machine: "Pressure Casting System Max",
+            customer: "Pranda Jewelry PCL"
+        }
+    ],
+    activeMachine: null,
+    reportQueue: [],
+    currentStatus: {},
+    viewingDraftIndex: null,
+};
+
+// ─── Real Camera QR Scanner ───────────────────────────────
+const CameraQrScanner = {
+    scanner: null,
+    facingMode: "environment",
+
+    startScanner() {
+        document.getElementById('qr-reader-container').style.display = "block";
+        if (!this.scanner) {
+            this.scanner = new Html5Qrcode("qr-reader");
+        }
+        this.scanner.start(
+            { facingMode: this.facingMode },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (text) => this.onScanSuccess(text.trim()),
+            () => {}
+        ).catch(err => alert("ไม่สามารถเปิดกล้องได้: " + err));
+    },
+
+    stopScanner() {
+        if (this.scanner && this.scanner.isScanning) {
+            this.scanner.stop().then(() => {
+                document.getElementById('qr-reader-container').style.display = "none";
+            });
+        } else {
+            document.getElementById('qr-reader-container').style.display = "none";
+        }
+    },
+
+    switchCamera() {
+        this.facingMode = this.facingMode === "environment" ? "user" : "environment";
+        if (this.scanner && this.scanner.isScanning) {
+            this.scanner.stop().then(() => this.startScanner());
+        }
+    },
+
+    onScanSuccess(scannedSN) {
+        // ค้นหาข้อมูลจาก QR ที่สแกนได้ใน ERP Database
+        const record = AppState.erpDatabase.find(item => item.sn === scannedSN);
+        if (record) {
+            this.stopScanner();
+            AppState.activeMachine = record;
+            document.getElementById('lbl-menu-sn').innerText   = record.sn;
+            document.getElementById('lbl-menu-type').innerText = record.machine;
+            document.getElementById('lbl-menu-cust').innerText = record.customer;
+            WorkflowController.switchScreen('scr-main-menu');
+        } else {
+            alert(
+                `❌ ไม่พบข้อมูลในระบบ ERP\n\nรหัสที่สแกนได้: "${scannedSN}"\n\n` +
+                `💡 QR Code ที่ใช้ได้:\n` +
+                `- CAST-VACC-8801\n- CAST-IND-3302\n- CAST-PRES-5503`
+            );
+        }
+    }
+};
+
+// ─── Checklist ────────────────────────────────────────────
+const ChecklistStructure = [
+    {
+        category: "Machine Parts",
+        items: [
+            { id: "1", name: "Display Panel" },
+            { id: "2", name: "Window" },
+            { id: "3", name: "Melting Chamber lock" },
+            { id: "4", name: "Cylinder for Sealing Rod" },
+            { id: "5", name: "Sinter Metal Filter" },
+            { id: "6", name: "Vacuum Filter Inlet" },
+            { id: "7", name: "O-ring for Melting Chamber" },
+            { id: "8", name: "O-ring for Flask Chamber" },
+            { id: "9", name: "Water Hose", options: ["Black", "Blue"] }
+        ]
+    }
+];
+
+// ─── Workflow ─────────────────────────────────────────────
+const WorkflowController = {
+    switchScreen(id) {
+        ['scr-dashboard','scr-main-menu','scr-report-form','scr-pdf-preview'].forEach(s => {
+            document.getElementById(s).style.display = 'none';
+        });
+        const el = document.getElementById(id);
+        el.style.display = (id === 'scr-main-menu') ? 'block' : 'flex';
+        el.style.flexDirection = 'column';
+        if (id === 'scr-dashboard') setTimeout(() => SignaturePad.resizeCanvas(), 50);
+    },
+
+    openServiceReportForm() {
+        document.getElementById('custInput').value    = AppState.activeMachine.customer;
+        document.getElementById('machineInput').value = AppState.activeMachine.machine;
+        document.getElementById('snInput').value      = AppState.activeMachine.sn;
+        this.switchScreen('scr-report-form');
+    },
+
+    backToMainMenu() {
+        if (confirm('Go back to main menu?')) this.switchScreen('scr-main-menu');
+    },
+
+    cancelAndGoHome() { this.switchScreen('scr-dashboard'); },
+
+    saveCurrentAndRedirectHome() {
+        if (!confirm('Save this draft report into queue?')) return;
+        const header = {
+            jobType:  document.querySelector('input[name="jobType"]:checked').value,
+            customer: document.getElementById('custInput').value,
+            date:     document.getElementById('dateInput').value,
+            machine:  document.getElementById('machineInput').value,
+            timeIn:   document.getElementById('timeInInput').value,
+            timeOut:  document.getElementById('timeOutInput').value,
+            techName: document.getElementById('techNameInput').value || '-',
+            sealing:  document.getElementById('paramSealingInput').value || '-',
+            gas:      document.getElementById('paramGasInput').value || '-',
+            air:      document.getElementById('paramAirInput').value || '-',
+            temp:     document.getElementById('paramTempInput').value || '-',
+            flow:     document.getElementById('paramFlowInput').value || '-',
+            seconds:  document.getElementById('paramSecondsInput').value || '-',
+        };
+        const checklist = ChecklistStructure[0].items.map(item => {
+            let name = item.name;
+            if (item.options) {
+                const sel = document.querySelector(`input[name="opt-${item.id}"]:checked`);
+                if (sel) name += ` (${sel.value})`;
+            }
+            return { name, status: AppState.currentStatus[item.name] || 'Not Checked' };
+        });
+        AppState.reportQueue.push({
+            sn: AppState.activeMachine.sn,
+            header,
+            comment: document.getElementById('finalComment').value.trim() || 'All components inspected.',
+            checklist,
+        });
+        this.updateQueueUI();
+        this.resetForm();
+        this.switchScreen('scr-dashboard');
+    },
+
+    updateQueueUI() {
+        const el = document.getElementById('queueList');
+        if (AppState.reportQueue.length === 0) {
+            el.innerHTML = '<span style="font-size:12px; color:#94a3b8;">No machines in queue...</span>';
+            return;
+        }
+        el.innerHTML = AppState.reportQueue.map((item, i) =>
+            `<div class="queue-item" onclick="WorkflowController.viewPdfOverlay(${i})">
+                📄 [${item.header.jobType}] S/N: ${item.sn}
+            </div>`
+        ).join('');
+    },
+
+    resetForm() {
+        ['paramSealingInput','paramGasInput','paramAirInput','paramTempInput','paramFlowInput','paramSecondsInput','finalComment','techNameInput'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.querySelector('input[name="jobType"][value="PM"]').checked = true;
+        document.querySelectorAll('#scr-report-form .icon-cell').forEach(c => c.classList.remove('active'));
+        ChecklistStructure[0].items.forEach(item => AppState.currentStatus[item.name] = 'Not Checked');
+        const d = document.querySelector('input[name="opt-9"][value="Black"]');
+        if (d) d.checked = true;
+    },
+
+    viewPdfOverlay(index) {
+        AppState.viewingDraftIndex = index;
+        const data = AppState.reportQueue[index];
+        const h = data.header;
+        document.getElementById('pdfJobType').innerText  = h.jobType;
+        document.getElementById('pdfCustomer').innerText = h.customer;
+        document.getElementById('pdfDate').innerText     = h.date;
+        document.getElementById('pdfMachine').innerText  = h.machine;
+        document.getElementById('pdfTime').innerText     = `${h.timeIn} - ${h.timeOut}`;
+        document.getElementById('pdfSealing').innerText  = h.sealing;
+        document.getElementById('pdfGas').innerText      = h.gas;
+        document.getElementById('pdfAir').innerText      = h.air;
+        document.getElementById('pdfTemp').innerText     = h.temp;
+        document.getElementById('pdfFlow').innerText     = h.flow;
+        document.getElementById('pdfSeconds').innerText  = h.seconds;
+        document.getElementById('pdfSn').innerText       = data.sn;
+        document.getElementById('pdfTech').innerText     = h.techName;
+        document.getElementById('pdfComment').innerText  = data.comment;
+
+        document.getElementById('pdfChecklistBody').innerHTML = data.checklist.map(item => `
+            <tr>
+                <td>${item.name}</td>
+                <td class="pdf-text-center">${item.status === 'Good' ? 'X' : ''}</td>
+                <td class="pdf-text-center">${item.status === 'Acceptable' ? 'X' : ''}</td>
+                <td class="pdf-text-center">${item.status === 'Should Change' ? 'X' : ''}</td>
+                <td class="pdf-text-center">${(item.status === 'Broken' || item.status === 'Repaired') ? 'X' : ''}</td>
+            </tr>`).join('');
+
+        const sigImg = document.getElementById('pdfSignatureImg');
+        sigImg.src = SignaturePad.canvasElement.toDataURL();
+        sigImg.style.display = SignaturePad.isEmpty() ? 'none' : 'block';
+        this.switchScreen('scr-pdf-preview');
+    },
+
+    closePdfPreview() { AppState.viewingDraftIndex = null; this.switchScreen('scr-dashboard'); },
+
+    deleteCurrentDraft() {
+        const idx = AppState.viewingDraftIndex;
+        if (idx === null) return;
+        if (confirm(`⚠️ Delete draft S/N: "${AppState.reportQueue[idx].sn}"?`)) {
+            AppState.reportQueue.splice(idx, 1);
+            AppState.viewingDraftIndex = null;
+            this.updateQueueUI();
+            this.switchScreen('scr-dashboard');
+        }
+    },
+
+    submitBulkToERP() {
+        if (AppState.reportQueue.length === 0) return alert('❌ No reports in queue.');
+        if (SignaturePad.isEmpty()) return alert('❌ Missing Customer Signature.');
+        if (confirm(`Submit ${AppState.reportQueue.length} report(s) to ERP?`)) {
+            alert('🎉 [ERP SUCCESS] All reports submitted!');
+            AppState.reportQueue.length = 0;
+            this.updateQueueUI();
+            SignaturePad.clear();
+        }
+    }
+};
+
+// ─── Form Builder ─────────────────────────────────────────
+const FormFormater = {
+    render() {
+        const listDiv = document.getElementById('items-list');
+        listDiv.innerHTML = '';
+        ChecklistStructure.forEach((group, gi) => {
+            const contentId = `cat-${gi}`;
+            const headerId  = `hdr-${gi}`;
+            listDiv.innerHTML += `<div class="category-header" id="${headerId}" onclick="FormFormater.toggle('${contentId}','${headerId}')">${group.category}</div>`;
+            let html = `<div class="category-content" id="${contentId}">`;
+            group.items.forEach(item => {
+                AppState.currentStatus[item.name] = 'Not Checked';
+                let sub = '';
+                if (item.options) {
+                    sub = `<div class="sub-options-box">` +
+                        item.options.map((opt, oi) =>
+                            `<label class="sub-option-label">
+                                <input type="radio" name="opt-${item.id}" value="${opt}" ${oi===0?'checked':''} onchange="FormFormater.updateComment()"> ${opt}
+                            </label>`
+                        ).join('') + `</div>`;
+                }
+                html += `
+                    <div class="item-block">
+                        <span class="item-name">${item.id}. ${item.name}</span>
+                        ${sub}
+                        <div class="icon-row">
+                            <div class="icon-cell normal"     onclick="FormFormater.select(this,'${item.name}','Good')">😊</div>
+                            <div class="icon-cell neutral"    onclick="FormFormater.select(this,'${item.name}','Acceptable')">😐</div>
+                            <div class="icon-cell warning"    onclick="FormFormater.select(this,'${item.name}','Should Change')">⏳</div>
+                            <div class="icon-cell danger-cell" onclick="FormFormater.select(this,'${item.name}','Broken')">❌</div>
+                            <div class="icon-cell repaired"   onclick="FormFormater.select(this,'${item.name}','Repaired')">🛠️</div>
+                        </div>
+                    </div>`;
+            });
+            html += `</div>`;
+            listDiv.innerHTML += html;
+        });
+    },
+
+    toggle(contentId, headerId) {
+        const c = document.getElementById(contentId);
+        const h = document.getElementById(headerId);
+        const collapsed = c.style.display === 'none';
+        c.style.display = collapsed ? 'block' : 'none';
+        h.classList.toggle('collapsed', !collapsed);
+    },
+
+    select(btn, name, status) {
+        const wasActive = btn.classList.contains('active');
+        Array.from(btn.parentElement.children).forEach(b => b.classList.remove('active'));
+        if (!wasActive) {
+            btn.classList.add('active');
+            AppState.currentStatus[name] = status;
+        } else {
+            AppState.currentStatus[name] = 'Not Checked';
+        }
+        this.updateComment();
+    },
+
+    updateComment() {
+        const lines = [];
+        ChecklistStructure[0].items.forEach(item => {
+            const s = AppState.currentStatus[item.name];
+            if (['Should Change','Broken','Repaired'].includes(s)) {
+                let n = item.name;
+                if (item.options) {
+                    const sel = document.querySelector(`input[name="opt-${item.id}"]:checked`);
+                    if (sel) n += ` (${sel.value})`;
+                }
+                lines.push(`${n}: [${s}]`);
+            }
+        });
+        document.getElementById('finalComment').value = lines.join('\n');
+    }
+};
+
+// ─── Signature Pad ────────────────────────────────────────
+const SignaturePad = {
+    canvasElement: document.getElementById('sig-canvas'),
+    ctx: null, drawing: false, blank: true,
+    init() {
+        this.ctx = this.canvasElement.getContext('2d');
+        this.resizeCanvas();
+        const c = this.canvasElement;
+        c.addEventListener('mousedown', () => { this.drawing = true; this.blank = false; });
+        c.addEventListener('mouseup',   () => { this.drawing = false; this.ctx.beginPath(); });
+        c.addEventListener('mousemove', e  => this.draw(e));
+        c.addEventListener('touchstart', e => { this.drawing = true; this.blank = false; e.preventDefault(); }, { passive: false });
+        c.addEventListener('touchend',   () => { this.drawing = false; this.ctx.beginPath(); });
+        c.addEventListener('touchmove',  e => { this.draw(e.touches[0]); e.preventDefault(); }, { passive: false });
+    },
+    resizeCanvas() {
+        const r = this.canvasElement.getBoundingClientRect();
+        this.canvasElement.width  = r.width;
+        this.canvasElement.height = r.height;
+    },
+    draw(e) {
+        if (!this.drawing) return;
+        this.ctx.lineWidth = 3.5; this.ctx.lineCap = 'round'; this.ctx.strokeStyle = '#000';
+        const r = this.canvasElement.getBoundingClientRect();
+        this.ctx.lineTo((e.clientX||e.pageX)-r.left, (e.clientY||e.pageY)-r.top);
+        this.ctx.stroke();
+    },
+    isEmpty() { return this.blank; },
+    clear() {
+        this.ctx.clearRect(0, 0, this.canvasElement.width, this.canvasElement.height);
+        this.blank = true;
+        this.resizeCanvas();
+    }
+};
+
+// ─── Init ─────────────────────────────────────────────────
+window.onload = () => {
+    FormFormater.render();
+    SignaturePad.init();
+    document.getElementById('dateInput').valueAsDate = new Date();
+};
+</script>
+</body>
+</html>
